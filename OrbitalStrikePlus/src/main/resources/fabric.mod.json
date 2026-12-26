@@ -1,0 +1,5 @@
+{"schemaVersion":1,"id":"orbitalstrikeplus","version":"1.0.0","name":"OrbitalStrikePlus",
+"entrypoints":{"main":["osp.OSP"],"client":["osp.OSPClient"]},
+"mixins":["osp.mixins.json"],
+"depends":{"minecraft":"1.21.11","fabricloader":">=0.18.0","fabric-api":"*"},
+"recommends":{"orbital":"*"}}
