@@ -40,6 +40,7 @@ public class OSPClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Wand.init();
         ClientPlayNetworking.registerGlobalReceiver(OSP.Open.ID,
             (payload, ctx) -> ctx.client().setScreen(new BookScreen()));
         ClientPlayNetworking.registerGlobalReceiver(OSP.Ask.ID, (payload, ctx) ->

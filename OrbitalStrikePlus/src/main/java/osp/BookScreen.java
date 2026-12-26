@@ -11,7 +11,8 @@ import net.minecraft.client.gui.widget.TextFieldWidget;
 import net.minecraft.text.Text;
 
 public class BookScreen extends Screen {
-    static class Data { String[] scenes = {"", "", "", "", ""}; String[] delays = {"1", "1", "1", "1", "1"}; }
+    static class Data { String[] scenes = {"", "", "", "", ""}; String[] delays = {"1", "1", "1", "1", "1"};
+        boolean preview = true, clearAfter = false; int radius = 10, style = 0; }
     static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("osp-scenes.json");
     static Data data = load();
     static int page = 0;
@@ -129,7 +130,7 @@ public class BookScreen extends Screen {
                 button("Stab all", 16, 80, 130, () -> OSPClient.run("orbital strike sequence " + f.getText() + " stab"));
                 button("Nuke all", 154, 80, 130, () -> OSPClient.run("orbital strike sequence " + f.getText() + " nuke"));
             }
-            default -> {
+            case 10, 11, 12, 13, 14 -> {
                 int n = page - 10;
                 title2 = "Scene " + (n + 1);
                 label("Commands, separated by ;", 16, 40);
@@ -147,13 +148,52 @@ public class BookScreen extends Screen {
                 });
                 button("Stop", 154, 110, 130, OSPClient.QUEUE::clear);
             }
+            case 15 -> {
+                title2 = "Target Wand";
+                label("Marked targets: " + Wand.MARKS.size(), 16, 40);
+                button("Fire Stab", 16, 56, 130, () -> { Wand.fire("stab"); close(); });
+                button("Fire Nuke", 154, 56, 130, () -> { Wand.fire("nuke"); close(); });
+                button("Get wand", 70, 84, 160, () -> OSPClient.run("give " + client.player.getNameForScoreboard() + " orbitalstrikeplus:target_wand"));
+            }
+            case 16 -> {
+                title2 = "Wand Settings";
+                button("Clear after firing: " + (data.clearAfter ? "ON" : "OFF"), 50, 44, 200, () -> { data.clearAfter = !data.clearAfter; refresh(); });
+                button("Remove last target", 50, 70, 200, () -> { if (!Wand.MARKS.isEmpty()) Wand.MARKS.remove(Wand.MARKS.size() - 1); refresh(); });
+                button("Clear all targets", 50, 96, 200, () -> { Wand.MARKS.clear(); refresh(); });
+            }
+            case 17 -> {
+                title2 = "Strike Preview";
+                button("Preview: " + (data.preview ? "ON" : "OFF"), 50, 44, 200, () -> { data.preview = !data.preview; refresh(); });
+                label("Ring radius: " + data.radius, 16, 82);
+                button("-", 140, 76, 68, () -> { data.radius = Math.max(1, data.radius - 1); refresh(); });
+                button("+", 212, 76, 68, () -> { data.radius = Math.min(31, data.radius + 1); refresh(); });
+            }
+            case 18 -> {
+                title2 = "Preview Style";
+                String[] names = {"White beam", "Fire", "Soul fire"};
+                for (int i = 0; i < 3; i++) {
+                    int s = i;
+                    button((data.style == s ? "> " : "") + names[s], 70, 44 + s * 26, 160, () -> { data.style = s; refresh(); });
+                }
+            }
+            default -> {
+                title2 = "Restore Data";
+                label("Keep after closing", 16, 46);
+                button("ON", 140, 40, 68, () -> OSPClient.run("osp restoredata on"));
+                button("OFF", 212, 40, 68, () -> OSPClient.run("osp restoredata off"));
+                button("Save now", 70, 70, 160, () -> OSPClient.run("osp restoredata now"));
+                button("Restore damage", 70, 96, 160, () -> OSPClient.run("orbitalstrikeplus restoreorbitaldamage"));
+                button("Forget saved damage", 70, 122, 160, () -> OSPClient.run("osp restoredata clear"));
+            }
         }
         button("<", 16, 190, 40, () -> turn(-1));
         button(">", 244, 190, 40, () -> turn(1));
     }
 
+    private void refresh() { save(); clearAndInit(); }
+
     private void turn(int by) {
-        page = Math.floorMod(page + by, 15);
+        page = Math.floorMod(page + by, 20);
         clearAndInit();
     }
 
@@ -166,7 +206,7 @@ public class BookScreen extends Screen {
         g.fill(left + 20, top + 32, left + 280, top + 33, pulse << 24 | 0x00E5FF);
         g.drawCenteredTextWithShadow(textRenderer, "✦ ORBITALSTRIKE+ ✦", left + 150, top + 8, 0xFF00E5FF);
         g.drawCenteredTextWithShadow(textRenderer, title2, left + 150, top + 20, 0xFFD9A8FF);
-        g.drawCenteredTextWithShadow(textRenderer, "Page " + (page + 1) + " / 15", left + 150, top + 196, 0xFF9A96B8);
+        g.drawCenteredTextWithShadow(textRenderer, "Page " + (page + 1) + " / 20", left + 150, top + 196, 0xFF9A96B8);
         for (Label l : labels) g.drawTextWithShadow(textRenderer, l.text(), l.x(), l.y(), 0xFFFFFFFF);
     }
 

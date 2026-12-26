@@ -35,7 +35,7 @@ public class OSP implements ModInitializer {
     }
 
     record Saved(ServerWorld world, BlockPos pos, BlockState state, NbtCompound nbt) {}
-    private static final Map<String, Saved> DAMAGE = new LinkedHashMap<>();
+    static final Map<String, Saved> DAMAGE = new LinkedHashMap<>();
     public static boolean breakBlocks = true;
     private static final Path FILE = FabricLoader.getInstance().getConfigDir().resolve("osp-break.txt");
 
@@ -43,6 +43,7 @@ public class OSP implements ModInitializer {
     public static void remember(ServerWorld world, List<BlockPos> positions) {
         for (BlockPos p : positions) {
             BlockState s = world.getBlockState(p);
+            Extras.dirty = true;
             if (s.isAir() || s.isOf(Blocks.TNT) || s.isOf(Blocks.FIRE)) continue;
             BlockEntity be = world.getBlockEntity(p);
             DAMAGE.putIfAbsent(world.getRegistryKey().getValue() + "|" + p.asLong(),
@@ -74,6 +75,8 @@ public class OSP implements ModInitializer {
             }
         }
         DAMAGE.clear();
+        Extras.dirty = true;
+        Extras.save(src.getServer());
         src.sendFeedback(() -> Text.literal("Restored " + list.size() + " blocks"), false);
         return list.size();
     }
@@ -100,6 +103,7 @@ public class OSP implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        Extras.init();
         try { if (Files.exists(FILE)) breakBlocks = Boolean.parseBoolean(Files.readString(FILE).trim()); }
         catch (Exception ignored) {}
         PayloadTypeRegistry.playS2C().register(Open.ID, Open.CODEC);
@@ -127,6 +131,15 @@ public class OSP implements ModInitializer {
                         }))
                         .then(CommandManager.literal("no").executes(c -> restore(c.getSource()))))
                     .then(CommandManager.literal("dumpcommands").executes(c -> dump(c.getSource(), dispatcher)))
+                    .then(CommandManager.literal("restoredata")
+                        .then(CommandManager.literal("on").executes(c -> { Extras.setSaving(true); return 1; }))
+                        .then(CommandManager.literal("off").executes(c -> { Extras.setSaving(false); return 1; }))
+                        .then(CommandManager.literal("now").executes(c -> { Extras.save(c.getSource().getServer()); return 1; }))
+                        .then(CommandManager.literal("clear").executes(c -> {
+                            DAMAGE.clear();
+                            Extras.save(c.getSource().getServer());
+                            return 1;
+                        })))
                     .then(CommandManager.literal("breakblocks")
                         .then(CommandManager.literal("on").executes(c -> setBreak(c.getSource(), true)))
                         .then(CommandManager.literal("off").executes(c -> setBreak(c.getSource(), false)))));
