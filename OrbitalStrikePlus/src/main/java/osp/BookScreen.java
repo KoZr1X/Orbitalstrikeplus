@@ -62,7 +62,7 @@ public class BookScreen extends Screen {
         for (int i = 0; i < types.length; i++) {
             String t = types[i];
             button("Get " + t, 70, 40 + i * 24, 160,
-                () -> OSPClient.run("orbital give @s " + t));
+                () -> OSPClient.run("orbital give " + client.player.getNameForScoreboard() + " " + t));
         }
     }
 
@@ -106,7 +106,7 @@ public class BookScreen extends Screen {
                 label("TNT breaks blocks", 16, 46);
                 button("ON", 140, 40, 68, () -> OSPClient.run("osp breakblocks on"));
                 button("OFF", 212, 40, 68, () -> OSPClient.run("osp breakblocks off"));
-                button("Restore TNT damage", 70, 70, 160, () -> OSPClient.run("orbitalstrikeplus restoretntexplosion"));
+                button("Restore orbital damage", 70, 70, 160, () -> OSPClient.run("orbitalstrikeplus restoreorbitaldamage"));
                 label("Performance mode", 16, 102);
                 button("On", 140, 96, 68, () -> OSPClient.run("oconfig performanceMode enabled"));
                 button("Off", 212, 96, 68, () -> OSPClient.run("oconfig performanceMode disabled"));

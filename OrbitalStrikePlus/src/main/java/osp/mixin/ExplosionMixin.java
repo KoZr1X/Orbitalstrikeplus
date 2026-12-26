@@ -19,7 +19,9 @@ public class ExplosionMixin {
 
     @Inject(method = "destroyBlocks", at = @At("HEAD"), cancellable = true)
     private void osp$record(List<BlockPos> positions, CallbackInfo ci) {
-        if (!(entity instanceof TntEntity || entity instanceof TntMinecartEntity)) return;
+        if (!(entity instanceof TntEntity || entity instanceof TntMinecartEntity
+            || entity instanceof net.minecraft.entity.boss.WitherEntity
+            || entity instanceof net.minecraft.entity.projectile.WitherSkullEntity)) return;
         if (!OSP.breakBlocks) ci.cancel();
         else OSP.remember(world, positions);
     }

@@ -56,9 +56,33 @@ public class OSP implements ModInitializer {
                 if (be != null) b.world().addBlockEntity(be);
             }
         }
+        for (ServerWorld w : src.getServer().getWorlds()) {
+            for (var p : w.getPlayers()) {
+                if (p.isSpectator() || w.isSpaceEmpty(p)) continue;
+                for (int dy = 1; dy <= 384; dy++) {
+                    if (w.isSpaceEmpty(p, p.getBoundingBox().offset(0, dy, 0))) {
+                        p.requestTeleport(p.getX(), p.getY() + dy, p.getZ());
+                        break;
+                    }
+                }
+            }
+        }
         DAMAGE.clear();
         src.sendFeedback(() -> Text.literal("Restored " + list.size() + " blocks"), false);
         return list.size();
+    }
+
+    private static int dump(ServerCommandSource src, com.mojang.brigadier.CommandDispatcher<ServerCommandSource> d) {
+        StringBuilder out = new StringBuilder();
+        for (String root : new String[]{"orbital", "oconfig"}) {
+            var node = d.getRoot().getChild(root);
+            if (node == null) continue;
+            for (String usage : d.getAllUsage(node, src, false)) out.append(root).append(' ').append(usage).append('\n');
+        }
+        try { Files.writeString(FabricLoader.getInstance().getConfigDir().resolve("osp-commands.txt"), out); }
+        catch (Exception e) { return 0; }
+        src.sendFeedback(() -> Text.literal("Saved config/osp-commands.txt"), false);
+        return 1;
     }
 
     private static int setBreak(ServerCommandSource src, boolean on) {
@@ -82,7 +106,8 @@ public class OSP implements ModInitializer {
                         ServerPlayNetworking.send(c.getSource().getPlayerOrThrow(), new Open());
                         return 1;
                     }))
-                    .then(CommandManager.literal("restoretntexplosion").executes(c -> restore(c.getSource())))
+                    .then(CommandManager.literal("restoreorbitaldamage").executes(c -> restore(c.getSource())))
+                    .then(CommandManager.literal("dumpcommands").executes(c -> dump(c.getSource(), dispatcher)))
                     .then(CommandManager.literal("breakblocks")
                         .then(CommandManager.literal("on").executes(c -> setBreak(c.getSource(), true)))
                         .then(CommandManager.literal("off").executes(c -> setBreak(c.getSource(), false)))));

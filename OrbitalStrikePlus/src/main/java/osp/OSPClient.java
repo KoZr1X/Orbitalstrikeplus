@@ -13,7 +13,29 @@ public class OSPClient implements ClientModInitializer {
     static void run(String command) {
         MinecraftClient mc = MinecraftClient.getInstance();
         if (mc.player != null && !command.isBlank())
-            mc.player.networkHandler.sendChatCommand(command.trim().replaceFirst("^/", ""));
+            send(mc, command.trim().replaceFirst("^/", ""));
+    }
+
+    private static void send(MinecraftClient mc, String cmd) {
+        String other = cmd.contains(" systems ") ? cmd.replace(" systems ", " system ") : cmd.replace(" system ", " systems ");
+        for (String c : new String[]{cmd, other}) {
+            if (exists(mc, c)) { mc.player.networkHandler.sendChatCommand(c); return; }
+        }
+        mc.player.sendMessage(net.minecraft.text.Text.literal("Your Orbital+ has no command: /" + cmd), false);
+    }
+
+    private static boolean exists(MinecraftClient mc, String cmd) {
+        com.mojang.brigadier.tree.CommandNode<?> node = mc.player.networkHandler.getCommandDispatcher().getRoot();
+        for (String word : cmd.split(" ")) {
+            com.mojang.brigadier.tree.CommandNode<?> next = node.getChild(word);
+            if (next == null) {
+                for (var child : node.getChildren())
+                    if (child instanceof com.mojang.brigadier.tree.ArgumentCommandNode) { next = child; break; }
+            }
+            if (next == null) return node.getRedirect() != null || node.getChildren().isEmpty();
+            node = next;
+        }
+        return true;
     }
 
     @Override
