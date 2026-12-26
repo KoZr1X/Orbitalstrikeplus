@@ -42,6 +42,14 @@ public class OSPClient implements ClientModInitializer {
     public void onInitializeClient() {
         ClientPlayNetworking.registerGlobalReceiver(OSP.Open.ID,
             (payload, ctx) -> ctx.client().setScreen(new BookScreen()));
+        ClientPlayNetworking.registerGlobalReceiver(OSP.Ask.ID, (payload, ctx) ->
+            ctx.client().setScreen(new net.minecraft.client.gui.screen.ConfirmScreen(
+                yes -> {
+                    ctx.client().setScreen(null);
+                    run("osp restoreorbitaldamage " + (yes ? "yes" : "no"));
+                },
+                net.minecraft.text.Text.literal("Kill all items on the ground?"),
+                net.minecraft.text.Text.literal("The ground is restored either way."))));
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (mc.player == null) { QUEUE.clear(); return; }
             if (wait > 0) wait--;

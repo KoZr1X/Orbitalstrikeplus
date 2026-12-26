@@ -28,6 +28,12 @@ public class OSP implements ModInitializer {
         public Id<Open> getId() { return ID; }
     }
 
+    public record Ask() implements CustomPayload {
+        public static final Id<Ask> ID = new Id<>(Identifier.of("orbitalstrikeplus", "ask"));
+        public static final PacketCodec<RegistryByteBuf, Ask> CODEC = PacketCodec.unit(new Ask());
+        public Id<Ask> getId() { return ID; }
+    }
+
     record Saved(ServerWorld world, BlockPos pos, BlockState state, NbtCompound nbt) {}
     private static final Map<String, Saved> DAMAGE = new LinkedHashMap<>();
     public static boolean breakBlocks = true;
@@ -97,6 +103,7 @@ public class OSP implements ModInitializer {
         try { if (Files.exists(FILE)) breakBlocks = Boolean.parseBoolean(Files.readString(FILE).trim()); }
         catch (Exception ignored) {}
         PayloadTypeRegistry.playS2C().register(Open.ID, Open.CODEC);
+        PayloadTypeRegistry.playS2C().register(Ask.ID, Ask.CODEC);
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> DAMAGE.clear());
         CommandRegistrationCallback.EVENT.register((dispatcher, access, env) -> {
             for (String name : new String[]{"orbitalstrikeplus", "osp"}) {
@@ -106,7 +113,19 @@ public class OSP implements ModInitializer {
                         ServerPlayNetworking.send(c.getSource().getPlayerOrThrow(), new Open());
                         return 1;
                     }))
-                    .then(CommandManager.literal("restoreorbitaldamage").executes(c -> restore(c.getSource())))
+                    .then(CommandManager.literal("restoreorbitaldamage")
+                        .executes(c -> {
+                            ServerPlayNetworking.send(c.getSource().getPlayerOrThrow(), new Ask());
+                            return 1;
+                        })
+                        .then(CommandManager.literal("yes").executes(c -> {
+                            for (ServerWorld w : c.getSource().getServer().getWorlds()) {
+                                w.getEntitiesByType(net.minecraft.util.TypeFilter.instanceOf(net.minecraft.entity.ItemEntity.class), e -> true)
+                                    .forEach(net.minecraft.entity.Entity::discard);
+                            }
+                            return restore(c.getSource());
+                        }))
+                        .then(CommandManager.literal("no").executes(c -> restore(c.getSource()))))
                     .then(CommandManager.literal("dumpcommands").executes(c -> dump(c.getSource(), dispatcher)))
                     .then(CommandManager.literal("breakblocks")
                         .then(CommandManager.literal("on").executes(c -> setBreak(c.getSource(), true)))
